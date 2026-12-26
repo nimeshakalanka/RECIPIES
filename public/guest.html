@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="Scroll to cook your dishes again, step by step.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f0e0c">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/baloo2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/guest.css">
+</head>
+<body>
+<header class="bar"><span class="brand">Priya Dream Kitchen</span><a href="#written" class="jump">Written recipe</a></header>
+<main>
+  <div class="story" id="story">
+    <div class="stage" id="stage">
+      <canvas id="pot" aria-label="3D cooking pot. Drag to turn it."></canvas>
+      <div id="panels"></div>
+      <p class="hint" id="hint">Drag the pot to turn it</p>
+      <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+    </div>
+  </div>
+  <section class="written" id="written"></section>
+</main>
+<script type="module" src="/guest.js"></script>
+<noscript><p style="padding:6rem 1.5rem">Please turn on JavaScript to see your recipes.</p></noscript>
+</body>
+</html>

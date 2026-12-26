@@ -1,0 +1,9 @@
+{
+  "name": "priya-dream-kitchen",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Recipe admin and 3D guest recipe pages for Priya Dream Kitchen",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
