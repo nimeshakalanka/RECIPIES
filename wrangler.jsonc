@@ -7,13 +7,18 @@
     "directory": "./public",
     "binding": "ASSETS",
     "html_handling": "none",
-    "run_worker_first": ["/", "/g/*", "/api/*", "/*.html"]
+    "run_worker_first": [
+      "/",
+      "/g/*",
+      "/api/*",
+      "/*.html"
+    ]
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "priya-dream-kitchen",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+      "database_id": "31ac3dc1-335c-479f-83f7-b5f06dd7deb6"
     }
   ]
 }
