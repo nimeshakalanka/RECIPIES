@@ -33,8 +33,24 @@ export const ITEMS = {
   cashew: S('cashew nuts', 'cashew', 14, 0.06, 0.16),
   mustard: S('mustard seeds', 'mustard', 90, 0.01, 0.032),
   cumin: S('cumin seeds', 'cumin', 90, 0.01, 0.05),
-  dhal: S('red lentils (dhal)', 'lentil', 520, 0, 0.055, { vol: 0.34, mix: 1, color: '#ef8a3c' }),
-  rice: S('rice', 'rice', 900, 0, 0.12, { vol: 0.42, mix: 1, color: '#f4eddb' }),
+  mushroom: S('mushrooms', 'mushroom', 16, 0.24, 0.34),
+  okra: S('lady fingers (okra)', 'okra', 20, 0.18, 0.2),
+  jackfruit: S('young jackfruit', 'jackfruit', 12, 0.28, 0.32),
+  jackseed: S('jackfruit seeds', 'jackseed', 9, 0.08, 0.2),
+  beetroot: S('beetroot', 'beetroot', 13, 0.26, 0.25, { dye: ['#7d0f3a', 0.6] }),
+  bittergourd: S('bitter gourd', 'bittergourd', 13, 0.18, 0.3),
+  capsicum: S('capsicum', 'capsicum', 10, 0.12, 0.36),
+  leek: S('leeks', 'leek', 20, 0.1, 0.2),
+  greens: S('mukunuwenna leaves', 'herb', 40, 0.34, 0.3),
+  driedfish: S('dried fish', 'driedfish', 7, 0.12, 0.3),
+  goraka: S('goraka', 'goraka', 4, 0.04, 0.26),
+  rawegg: S('egg', 'rawegg', 1, 0.05, 0.85, { many: 'eggs' }),
+  roti: S('chopped roti', 'roti', 34, 0.34, 0.36),
+  dough: S('roti dough', 'dough', 5, 0.3, 0.55),
+  flour: S('flour', 'crumb', 420, 0, 0.05, { vol: 0.42, mix: 1, color: '#f1e8d6', dry: true }),
+  chickpeas: S('chickpeas', 'chickpea', 260, 0, 0.12, { vol: 0.3, mix: 1, color: '#d9b877', dry: true }),
+  dhal: S('red lentils (dhal)', 'lentil', 520, 0, 0.055, { vol: 0.34, mix: 1, color: '#ef8a3c', dry: true }),
+  rice: S('rice', 'rice', 900, 0, 0.12, { vol: 0.42, mix: 1, color: '#f4eddb', dry: true }),
   coconut: S('grated coconut', 'shred', 220, 0.03, 0.09),
 
   chilli: P('chilli powder', '#c4210f', 0.34),
@@ -49,8 +65,9 @@ export const ITEMS = {
 
   oil: L('oil', '#f2bd2c', 0.05, 0.25, 0.72),
   ghee: L('ghee', '#f7c545', 0.05, 0.25, 0.8),
-  water: L('water', '#cfe3e2', 0.26, 0.1, 0.5),
+  water: L('water', '#cfe3e2', 0.26, 0.05, 0.5),
   coconutmilk: L('coconut milk', '#fff3dc', 0.26, 0.26),
+  batter: L('hopper batter', '#f3ead6', 0.2, 0.8),
   yogurt: L('yogurt', '#fffaf0', 0.16, 0.24),
   tomatopuree: L('tomato puree', '#cf3418', 0.16, 0.5),
   tamarind: L('tamarind water', '#7b4420', 0.12, 0.3),
@@ -59,7 +76,7 @@ export const ITEMS = {
   soysauce: L('soy sauce', '#2a130a', 0.04, 0.4),
 };
 
-export const ACTIONS = { heat: 'Light the stove', add: 'Add an ingredient', stir: 'Stir', cook: 'Cook', serve: 'Ready to serve' };
+export const ACTIONS = { heat: 'Light the fire', add: 'Add an ingredient', stir: 'Stir', cook: 'Cook', serve: 'Ready to serve' };
 
 // value: [singular, plural]
 export const UNITS = {
@@ -100,7 +117,7 @@ export function phrase(step) {
     return { before: step.lid ? 'Cover and cook' : 'Cook', amount: m ? `${m} ${m > 1 ? 'minutes' : 'minute'}` : '', after: '' };
   }
   if (step.action === 'stir') return { before: 'Stir', amount: '', after: 'everything together' };
-  if (step.action === 'heat') return { before: 'Put the pot', amount: '', after: 'on the stove' };
+  if (step.action === 'heat') return { before: 'Put the pot', amount: '', after: 'on the heat' };
   return { before: 'Ready', amount: '', after: 'to serve' };
 }
 export const phraseText = (s) => { const p = phrase(s); return [p.before, p.amount, p.after].filter(Boolean).join(' '); };
@@ -113,6 +130,23 @@ export function shopping(recipe) {
     if (m.has(k)) m.get(k).qty += Number(s.qty) || 0; else m.set(k, { ...s, qty: Number(s.qty) || 0 });
   }
   return [...m.values()].map((s) => [amount(s), itemName(s)].filter(Boolean).join(' '));
+}
+
+// Recipes often name a food we had no 3D model for when they were written, such as
+// "Beetroot" typed over a tomato. Draw the food in the name, not the stand-in.
+const ALIAS = [[/mushroom/i, 'mushroom'], [/lad(y|ies).?fingers?|okra|bandakka/i, 'okra'], [/jackfruit seed/i, 'jackseed'], [/jackfruit|polos/i, 'jackfruit'], [/beet/i, 'beetroot'], [/bitter ?gourd|karela|karawila/i, 'bittergourd'],
+  [/capsicum|banana pepper|bell pepper/i, 'capsicum'], [/leek|spring onion/i, 'leek'], [/mukunuwenna|gotukola|spinach|kankun/i, 'greens'], [/dried (fish|mackerel|sprat)|maldive/i, 'driedfish'], [/goraka/i, 'goraka'], [/dough/i, 'dough'], [/batter/i, 'batter'], [/roti|paratha/i, 'roti'], [/flour/i, 'flour'], [/chickpea|kadala/i, 'chickpeas']];
+export function prepare(recipe) {
+  const names = {};
+  return { ...recipe, steps: recipe.steps.map((s) => {
+    const o = { ...s, note: (s.note || '').replace(/[;,.]?\s*exact (heat and )?time (unknown|cannot be determined)\.?/i, '') };
+    if (s.action !== 'add') return o;
+    const hit = ALIAS.find(([re]) => re.test(s.label || (s.item === 'paneer' ? s.note : '') || ''));
+    if (hit) { o.item = hit[1]; o.label = s.label || names[hit[1]] || ''; names[hit[1]] ||= o.label; }
+    if (s.item === 'egg' && /crack|scrambl|per hopper/i.test(s.note)) o.item = 'rawegg';
+    if (o.note.toLowerCase() === itemName(o).toLowerCase()) o.note = ''; // "Add salt. Salt"
+    return o;
+  }) };
 }
 
 // How many models to draw for a solid ingredient.

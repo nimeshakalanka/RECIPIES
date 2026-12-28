@@ -2,8 +2,8 @@
 // P = 2.5 means "halfway through the third step". It only depends on P,
 // so scrolling backwards un-cooks the curry.
 import * as T from './lib/three.min.js';
-import { ITEMS, SPOONS, TONES, drawCount } from './items.js';
-import { shapes, foodMaterial, powderMaterial, heap, gravy, flameMaterial, worktop, pot, stove, spoon, jug, ladle, lid, innerR, floorY, rng } from './models.js';
+import { ITEMS, SPOONS, TONES, drawCount, prepare } from './items.js';
+import { shapes, foodMaterial, powderMaterial, heap, gravy, flameMaterial, worktop, pot, hearth, FLOOR, spoon, jug, ladle, lid, innerR, floorY, rng } from './models.js';
 import { pot as U } from './surface.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -26,7 +26,7 @@ function liquidSize(s) {
 // Work out what the pot looks like after every step.
 function timeline(steps) {
   const heatFirst = !steps.some((s) => s.action === 'heat');
-  let s = { pile: 0, vol: 0, col: new T.Color('#eadfc6'), op: 0.5, tint: 0, cooked: 0, flame: heatFirst ? 1 : 0, rot: 0 }, pend = [];
+  let s = { pile: 0, vol: 0, col: new T.Color('#eadfc6'), op: 0.5, tint: 0, cooked: 0, flame: heatFirst ? 1 : 0, rot: 0, dry: 0 }, pend = [];
   const out = [s], merge = [];
   steps.forEach((st, i) => {
     s = { ...s, col: s.col.clone() };
@@ -34,14 +34,14 @@ function timeline(steps) {
     const blend = () => { for (const p of pend) { mix(s.col, p.c, p.m); s.tint = Math.min(0.8, s.tint + p.m * 0.9); s.op = lerp(s.op, 1, p.m * 1.4 > 1 ? 1 : p.m * 1.4); merge[p.i] = i; } pend = []; };
     if (st.action === 'add' && d) {
       if (d.kind === 'solid') {
-        s.pile += d.pile;
-        if (d.vol) { s.vol += d.vol; s.col.set(d.color); s.op = 1; }
+        s.pile += d.pile; if (d.dye) pend.push({ i, c: new T.Color(d.dye[0]), m: d.dye[1] });
+        if (d.vol) { if (d.dry && s.vol < 0.12) s.dry = 1; s.vol += d.vol; s.col.set(d.color); s.op = 1; }
       } else if (d.kind === 'powder') {
         const q = SPOONS.includes(st.unit) ? Number(st.qty) || 1 : 1;
         pend.push({ i, c: new T.Color(d.color), m: Math.min(0.7, d.mix * (0.55 + 0.4 * q) * (st.unit === 'tsp' ? 0.7 : 1)) });
       } else {
         blend();
-        const k = liquidSize(st), first = s.vol === 0 && s.tint === 0;
+        s.dry = 0; const k = liquidSize(st), first = s.vol === 0 && s.tint === 0;
         s.op = first ? d.opacity : lerp(s.op, d.opacity, d.mix); s.vol += d.vol * k;
         mix(s.col, tmpC.set(d.color), first ? 1 : Math.min(0.8, d.mix * k));
         if (d.opacity === 1) s.tint = Math.min(0.8, s.tint + 0.08);
@@ -49,8 +49,8 @@ function timeline(steps) {
     }
     if (st.action === 'heat') s.flame = 1;
     if (st.action === 'stir') { blend(); s.rot += 2.6; }
-    if (st.action === 'cook') { blend(); s.flame = 1; s.cooked = Math.min(1, s.cooked + 0.25 + (st.minutes || 5) / 30); s.rot += 0.5; s.op = Math.min(1, s.op + 0.15); s.col.multiplyScalar(0.86); }
-    if (st.action === 'serve') { blend(); s.flame = 0; }
+    if (st.action === 'cook') { blend(); s.flame = 1; s.cooked = Math.min(1, s.cooked + 0.25 + (st.minutes || 15) / 30); s.rot += 0.5; s.op = Math.min(1, s.op + 0.15); s.col.multiplyScalar(0.84); mix(s.col, tmpC.set('#7d3a0c'), 0.14 * Math.min(1, s.tint * 1.4)); }
+    if (st.action === 'serve') { blend(); s.flame = 0.8; }
     out.push(s);
   });
   const end = out[out.length - 1], k = Math.min(1, 0.9 / (end.pile * 0.7 + end.vol || 1), 0.92 / (end.pile || 1));
@@ -59,7 +59,7 @@ function timeline(steps) {
 }
 
 function buildRecipe(recipe) {
-  const steps = recipe.steps.filter((s) => s.action !== 'add' || ITEMS[s.item]);
+  const steps = prepare(recipe).steps.filter((s) => s.action !== 'add' || ITEMS[s.item]);
   const { snaps, merge, k } = timeline(steps), contents = new T.Group(), tools = new T.Group(), parts = [];
 
   steps.forEach((st, i) => {
@@ -120,15 +120,15 @@ export class Kitchen {
       tex.mapping = T.EquirectangularReflectionMapping; const pm = new T.PMREMGenerator(R); S.environment = pm.fromEquirectangular(tex).texture; S.environmentIntensity = 0.62; S.environmentRotation.y = 2.2; tex.dispose(); pm.dispose(); done();
     }, undefined, () => { S.add(new T.HemisphereLight('#fff4e4', '#3a332b', 1.6)); done(); }));
     this.camera = new T.PerspectiveCamera(22, 1, 1, 90);
-    const sun = new T.DirectionalLight('#ffe9cf', 3.1); sun.position.set(-4.6, 6.4, -2.6); sun.castShadow = true; { const z = innerWidth <= 820 ? 1024 : 2048; sun.shadow.mapSize.set(z, z); } sun.shadow.radius = 7; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.025;
+    const sun = new T.DirectionalLight('#ffe2bd', 3); sun.position.set(-4.6, 6.4, -2.6); sun.castShadow = true; { const z = innerWidth <= 820 ? 1024 : 2048; sun.shadow.mapSize.set(z, z); } sun.shadow.radius = 7; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.025;
     Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 18 });
     const fill = new T.DirectionalLight('#dfe8ff', 0.5); fill.position.set(3, 4, 6); S.add(sun, fill);
-    this.glow = new T.PointLight('#5d8dff', 0, 4); this.glow.position.set(0, -0.35, 0); S.add(this.glow);
+    this.glow = new T.PointLight('#ff7a2a', 0, 9, 1.6); this.glow.position.set(0, -0.45, 0); S.add(this.glow);
     this.tone = { value: new T.Color(TONES.leaf.bg) }; const top = worktop(this.tone); top.renderOrder = 1; S.add(top); // drawn after the pot, so hidden stone costs nothing
     R.shadowMap.autoUpdate = false; this.frame = 0;
 
     this.turn = new T.Group(); S.add(this.turn);
-    this.pot = new T.Group(); this.pot.add(pot()); this.turn.add(stove(), this.pot);
+    this.pot = new T.Group(); this.pot.add(pot()); this.turn.add(hearth(), this.pot);
     U.uGravy.value = this._col = new T.Color('#c08040');
 
     const rings = 26, seg = 96, pos = [], idx = [];
@@ -141,8 +141,10 @@ export class Kitchen {
     this.bub = Array.from({ length: N }, (_, j) => { const c = (j % 7) * 0.9 + (r() - 0.5) * 0.55, q = 0.35 + (j % 5) * 0.14 + (r() - 0.5) * 0.12; return { a: c, r: Math.min(0.96, q), p: r(), s: 0.014 + Math.pow(r(), 3) * 0.055, v: 0.8 + r() * 1.3 }; });
     this.bubbles = new T.InstancedMesh(new T.SphereGeometry(1, 16, 10), new T.MeshPhysicalMaterial({ roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.45, depthWrite: false }), N); this.bubbles.frustumCulled = false; this.pot.add(this.bubbles);
 
-    const fg = new T.ConeGeometry(1, 1, 16, 8, true); fg.translate(0, 0.5, 0);
-    this.flames = new T.InstancedMesh(fg, flameMaterial(), 34); this.flames.frustumCulled = false; this.turn.add(this.flames);
+    const fg = new T.PlaneGeometry(1, 1); fg.translate(0, 0.5, 0);
+    this.fire = Array.from({ length: 11 }, (_, j) => ({ a: j / 11 * 6.2832 + r() * 0.3, r: 0.85 + r() * 0.6, h: 1.05 + r() * 0.65, w: 0.95 + r() * 0.45 }));
+    this.flames = new T.InstancedMesh(fg, flameMaterial(), 11); this.flames.frustumCulled = false; this.flames.renderOrder = 6; this.turn.add(this.flames);
+    this.sparks = new T.InstancedMesh(new T.OctahedronGeometry(0.011), new T.MeshBasicMaterial({ color: '#ffb35c' }), 16); this.sparks.frustumCulled = false; this.turn.add(this.sparks);
 
     // steam: ragged wisps, not round puffs
     this.steam = []; const wisps = [0, 1, 2].map((k) => {
@@ -150,7 +152,7 @@ export class Kitchen {
       for (let i = 0; i < Z * Z; i++) { const u = (i % Z) / Z, w = Math.floor(i / Z) / Z, d = Math.hypot(u - 0.5, w - 0.5) * 2, n = v(u * 4 + k * 5, w * 3) * 0.6 + v(u * 9, w * 6 + k * 3) * 0.3 + v(u * 18, w * 12) * 0.1; im.data.set([255, 255, 255, 255 * clamp((n - 0.3) * 1.9) * Math.pow(clamp(1 - d), 1.3)], i * 4); }
       x.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
     });
-    for (let j = 0; j < 20; j++) { const q = new T.Sprite(new T.SpriteMaterial({ map: wisps[j % 3], transparent: true, depthWrite: false, opacity: 0, color: '#f3efe8' })); q.userData = { p: r(), a: r() * 6.28, r: r() }; q.renderOrder = 8; this.pot.add(q); this.steam.push(q); }
+    for (let j = 0; j < 14; j++) { const q = new T.Sprite(new T.SpriteMaterial({ map: wisps[j % 3], transparent: true, depthWrite: false, opacity: 0, color: '#f3efe8' })); q.userData = { p: r(), a: r() * 6.28, r: r() }; q.renderOrder = 8; this.pot.add(q); this.steam.push(q); }
     this.resize(); this._drag();
   }
 
@@ -185,22 +187,23 @@ export class Kitchen {
 
     const n = B.steps.length, p = clamp(P, 0, n), i = Math.min(n - 1, Math.floor(p)), t = p - i, st = B.steps[i], A = B.snaps[i], Z = B.snaps[i + 1];
     const d = st.action === 'add' ? ITEMS[st.item] : null, k = st.action === 'heat' ? sm(0.15, 0.5, t) : st.action === 'cook' ? sm(0.1, 0.9, t) : st.action === 'stir' ? sm(0.12, 0.88, t) : d?.kind === 'solid' ? sm(0.12, 0.85, t) : sm(0.3, 0.78, t);
-    const s = {}; for (const f of ['level', 'op', 'tint', 'cooked', 'flame', 'rot', 'vol', 'top']) s[f] = lerp(A[f], Z[f], k);
+    const s = {}; for (const f of ['level', 'op', 'tint', 'cooked', 'flame', 'rot', 'vol', 'top', 'dry']) s[f] = lerp(A[f], Z[f], k);
     const col = this._col; col.copy(A.col).lerp(Z.col, k);
     const cooking = st.action === 'cook' ? sm(0.08, 0.25, t) * (i === n - 1 ? 1 : 1 - 0.7 * sm(0.85, 1, t)) : 0;
-    const wet = clamp(s.vol / 0.15), boil = Math.max(cooking, 0.22 * s.flame) * wet;
+    const wet = clamp(s.vol / 0.15) * (1 - s.dry), boil = Math.max(cooking, 0.22 * s.flame) * wet;
 
     // camera and turntable
     if (!this.dragging() && !still) { this.yaw += this.spin; this.spin *= 0.94; }
     this.turn.rotation.y = this.yaw + sway;
-    const pitch = 0.72 + this.tilt; this.camera.position.set(0, 0.55 + Math.sin(pitch) * this.dist, Math.cos(pitch) * this.dist); this.camera.lookAt(0, 0.55, 0);
+    const pitch = 0.66 + this.tilt; this.camera.position.set(0, 0.55 + Math.sin(pitch) * this.dist, Math.cos(pitch) * this.dist); this.camera.lookAt(0, 0.55, 0);
     this.renderer.toneMappingExposure = 1.02 * (1 - off); // a slow cut to black between dishes
     this.tone.value.set((TONES[recipe.tone] || TONES.leaf).bg);
-    U.uLevel.value = s.vol > 0.004 && s.op > 0.7 ? Math.max(0.14, s.level) : -9; U.uTime.value = time; U.uBoil.value = boil;
+    U.uLevel.value = s.vol > 0.004 && s.op > 0.7 ? Math.max(0.14, s.level) : -9; U.uTime.value = time; U.uBoil.value = boil; U.uFire.value = s.flame * (0.85 + 0.15 * Math.sin(time * 2.3)) * (1 - off);
+    this.mood = { fire: s.flame, boil, fry: s.flame * (1 - wet) * (s.vol > 0 || s.top > 0.2 ? 1 : 0), stage: st.action };
 
     // gravy
     const L = this.liquid, lr = innerR(clamp(s.level, 0.13, 1.4)) + 0.02; L.visible = s.vol > 0.004; L.position.y = Math.max(0.14, s.level); L.scale.set(lr, 1, lr);
-    L.material.color.copy(col); L.material.opacity = s.op; L.material.userData.uOil.value = clamp(s.tint * 0.6 + s.cooked * 0.5 - 0.1); L.material.userData.uClear.value = clamp((1 - s.op) / 0.35);
+    L.material.color.copy(col); L.material.opacity = s.op; L.material.roughness = lerp(0.36, 0.95, s.dry); L.material.clearcoat = Math.max(0.01, 0.5 * (1 - s.dry)); L.material.userData.uOil.value = clamp(s.tint * 0.6 + s.cooked * 0.5 - 0.1); L.material.userData.uClear.value = clamp((1 - s.op) / 0.35);
     if (L.visible) {
       const a = L.geometry.attributes.position, amp = 0.0025 + boil * 0.013 + (st.action === 'stir' || d?.kind === 'liquid' ? 0.012 * sm(0.15, 0.35, t) * (1 - sm(0.75, 1, t)) : 0);
       if (amp > 0.0055 || !this.flat) for (let v = 0; v < a.count; v++) { const x = a.getX(v), z = a.getZ(v); a.setY(v, amp * (Math.sin(x * 9 + time * 3.1) * Math.sin(z * 7 - time * 2.3) + Math.sin((x - z) * 15 + time * 4.7) * 0.6)); }
@@ -211,19 +214,20 @@ export class Kitchen {
     if (this.bubbles.visible) { this.bub.forEach((b, j) => { const u = (time * b.v + b.p) % 1, z = u > 0.88 ? 0 : b.s * Math.sqrt(u) * (j / this.N < boil * 1.1 ? 1 : 0); tmpM.makeScale(z, z * 0.7, z).setPosition(Math.cos(b.a) * b.r * lr * 0.97, L.position.y, Math.sin(b.a) * b.r * lr * 0.97); this.bubbles.setMatrixAt(j, tmpM); }); this.bubbles.instanceMatrix.needsUpdate = true; }
 
     // fire
-    this.flames.visible = s.flame > 0.02; this.glow.intensity = s.flame * (1.6 + Math.sin(time * 13) * 0.15); this.flames.material.uniforms.uPower.value = s.flame;
+    this.flames.visible = this.sparks.visible = s.flame > 0.02; const lick = 0.86 + 0.09 * Math.sin(time * 11) + 0.07 * Math.sin(time * 17.3) + 0.05 * Math.sin(time * 5.1);
+    this.glow.intensity = s.flame * 15 * lick; this.glow.position.x = Math.sin(time * 7) * 0.12; this.flames.material.uniforms.uPower.value = s.flame * (1 - off);
     if (this.flames.visible) {
-      for (let j = 0; j < 34; j++) {
-        const a = j / 34 * 6.2832, f = 0.36 * (0.55 + 0.45 * s.flame) * (1 + 0.1 * Math.sin(time * 14 + j * 2.1) + 0.07 * Math.sin(time * 23 + j * 5)), w = 0.05;
-        tmpQ.setFromEuler(tmpE.set(Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55)); this.flames.setMatrixAt(j, tmpM.compose(tmpV.set(Math.cos(a) * 0.79, -0.5, Math.sin(a) * 0.79), tmpQ, tmpS.set(w, f, w)));
-      }
+      tmpQ.setFromEuler(tmpE.set(-0.35, -this.turn.rotation.y, 0, 'YXZ')); tmpE.order = 'XYZ';
+      this.fire.forEach((f, j) => { const h = f.h * (0.55 + 0.45 * s.flame) * (1 + 0.1 * Math.sin(time * 6 + j * 2.1)); this.flames.setMatrixAt(j, tmpM.compose(tmpV.set(Math.cos(f.a) * f.r, FLOOR + 0.12, Math.sin(f.a) * f.r), tmpQ, tmpS.set(f.w, h, 1))); });
       this.flames.instanceMatrix.needsUpdate = true;
+      for (let j = 0; j < 16; j++) { const e = this.bub[j], u = (time * (0.25 + e.v * 0.14) + e.p) % 1, a = j * 2.4, z = (1 - u) * s.flame * (1 - off); tmpM.makeScale(z, z, z).setPosition(Math.cos(a) * (1.5 + u * 0.7) + Math.sin(time * 2 + j) * 0.12, FLOOR + 0.3 + u * 3.2, Math.sin(a) * (1.5 + u * 0.7)); this.sparks.setMatrixAt(j, tmpM); }
+      this.sparks.instanceMatrix.needsUpdate = true;
     }
 
     // steam
     const lidded = B.parts.find((q) => q.type === 'lid' && q.i === i), served = st.action === 'serve' ? sm(0, 0.3, t) : 0;
     const steam = Math.max(cooking * (lidded ? 0.3 : 1), served * 0.7, 0.2 * s.flame) * wet * (1 - off);
-    for (const q of this.steam) { const e = q.userData, u = (time * 0.13 * (0.8 + e.r * 0.5) + e.p) % 1; q.material.opacity = 0.17 * steam * Math.pow(Math.sin(u * Math.PI), 1.2); q.material.rotation = e.a + time * 0.12 * (e.r - 0.5); const z = 0.8 + u * 2; q.scale.set(z, z * 1.35, 1); q.position.set(Math.cos(e.a) * e.r * 0.9 + (Math.sin(time * 0.5 + e.a) * 0.25 + 0.35) * u, s.top + 0.15 + u * 2.2, Math.sin(e.a) * e.r * 0.9); }
+    for (const q of this.steam) { const e = q.userData, u = (time * 0.13 * (0.8 + e.r * 0.5) + e.p) % 1; q.material.opacity = 0.22 * steam * Math.pow(Math.sin(u * Math.PI), 1.2); q.material.rotation = e.a + time * 0.12 * (e.r - 0.5); const z = 0.8 + u * 2; q.scale.set(z, z * 1.35, 1); q.position.set(Math.cos(e.a) * e.r * 0.9 + (Math.sin(time * 0.5 + e.a) * 0.25 + 0.35) * u, s.top + 0.15 + u * 2.2, Math.sin(e.a) * e.r * 0.9); }
 
     // food
     B.contents.rotation.y = s.rot;
@@ -233,13 +237,13 @@ export class Kitchen {
       if (q.type === 'solid') {
         for (const m of q.meshes) m.visible = tt > 0; if (tt <= 0) continue;
         const it = B.steps[q.i].item, meat = ['chicken', 'mutton', 'beef', 'prawns', 'fish'].includes(it);
-        q.mat.color.copy(WHITE); if (meat) q.mat.color.lerp(tmpC.set(it === 'prawns' ? '#ffb48a' : '#c99a6a'), s.cooked * (it === 'prawns' ? 1 : 0.85)); else q.mat.color.multiplyScalar(1 - 0.16 * s.cooked);
+        q.mat.color.copy(WHITE); if (meat) q.mat.color.lerp(tmpC.set(it === 'prawns' ? '#ffb48a' : '#bb8350'), s.cooked * (it === 'prawns' ? 1 : 0.85)); else q.mat.color.multiplyScalar(1 - 0.16 * s.cooked);
         q.coat.value = clamp((s.tint - q.base) * ({ egg: 0.3, sprig: 0.25, herb: 0.1, pandan: 0.25, greenchilli: 0.2, redchilli: 0.2, onion: 0.55, prawn: 0.6, tomato: 0.4, drumstick: 1.15, meat: 1.2 }[q.d.shape] ?? 0.7));
         if (dirty) this._solids(q, tt, s, cooking * wet, time);
       } else if (q.type === 'spoon') { q.g.visible = on && t < 0.98; this._spoons(q, tt, s, p); }
       else if (q.type === 'pour') { q.g.visible = on && t < 0.97; if (on) this._pour(q, t, s, col); }
       else if (q.type === 'stir') { q.w.visible = on; if (on) { const o = 1 - sm(0, 0.14, t) + sm(0.86, 1, t), a = t * 12.5; q.w.position.set(Math.cos(a) * 0.95, Math.max(0.42, s.level) + o * 5.5, -Math.sin(a) * 0.95); q.w.rotation.set(0, 0, 0); q.w.rotateY(a); q.w.rotateZ(-0.42); } }
-      else if (q.type === 'lid') { q.w.visible = on; const o = 1 - sm(0, 0.16, t) + sm(0.86, 1, t); q.w.position.set(o * 0.5, 1.475 + o * 6 + (o < 0.01 ? Math.abs(Math.sin(time * 17)) * 0.004 : 0), 0); q.w.rotation.z = -o * 0.22; q.w.userData.fog.material.opacity = 0.16 * sm(0.2, 0.6, t) * (1 - sm(0.84, 0.95, t)); }
+      else if (q.type === 'lid') { q.w.visible = on; const o = 1 - sm(0, 0.16, t) + sm(0.86, 1, t); q.w.position.set(0.1 + o * 0.5, 1.63 + o * 6 + (o < 0.01 ? Math.abs(Math.sin(time * 17)) * 0.004 : 0), 0); q.w.rotation.z = 0.075 - o * 0.22; }
     }
     // shadows: only when something that casts one has moved
     const pose = `${key}|${this.turn.rotation.y.toFixed(3)}`; this.frame++;

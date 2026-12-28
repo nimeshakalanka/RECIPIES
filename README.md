@@ -53,7 +53,7 @@ You can still use any Node.js host that keeps files on disk (a small VPS, or a s
 
 ## Files
 - `server.js`: the site and its data. `seed.js`: the demo recipes for a first run.
-- `public/items.js`: ingredients, measures and colours. `public/models.js`: the 3D shapes. `public/surface.js`: the realistic surface textures. `public/lib`: the 3D engine and room lighting (needed, do not delete).
+- `public/items.js`: ingredients, measures and colours. `public/models.js`: the 3D shapes. `public/surface.js`: the realistic surface textures. `public/cook.js`: timers, sounds and reading aloud. `public/lib`: the 3D engine and room lighting (needed, do not delete).
 - `public/scene.js`: the cooking animation. `public/guest.*` and `public/admin.*`: the two pages.
 - `data/db.json`: your real recipes and guest links.
 

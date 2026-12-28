@@ -4,7 +4,7 @@ import * as T from './lib/three.min.js';
 // One block of random values, looked up by every surface. Far cheaper than calculating it per pixel.
 const cells = new Uint16Array(64 ** 3); for (let i = 0, a = 7; i < cells.length; i++) { a = Math.imul(a ^ a >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; cells[i] = T.DataUtils.toHalfFloat(((a ^ a >>> 13) >>> 0) / 4294967296); }
 const noise = new T.Data3DTexture(cells, 64, 64, 64); Object.assign(noise, { format: T.RedFormat, type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, wrapR: T.RepeatWrapping, unpackAlignment: 1, needsUpdate: true });
-export const pot = { uNoise: { value: noise }, uLevel: { value: -9 }, uGravy: { value: null }, uCoat: { value: 0 }, uTime: { value: 0 }, uBoil: { value: 0 } };
+export const pot = { uNoise: { value: noise }, uLevel: { value: -9 }, uGravy: { value: null }, uCoat: { value: 0 }, uTime: { value: 0 }, uBoil: { value: 0 }, uFire: { value: 0 } };
 
 const NOISE = `
 uniform highp sampler3D uNoise;
@@ -25,7 +25,7 @@ export function real(mat, { scale = 4, stretch = [1, 1, 1], tint = 0.25, bump = 
         #endif
         vPot=(modelMatrix*pw).xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vObj;varying vec3 vPot;uniform float uLevel,uCoat,uTime,uBoil;uniform vec3 uGravy;${NOISE}`)
+      varying vec3 vObj;varying vec3 vPot;uniform float uLevel,uCoat,uTime,uBoil,uFire;uniform vec3 uGravy;${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 sp=vObj*vec3(${stretch.map((v) => (v * scale).toFixed(3)).join(',')});float n1=fbm(sp),n2=fbm(sp*3.7+11.);float wet=0.;
         diffuseColor.rgb*=1.+${tint.toFixed(3)}*((n1-.5)*2.2+(n2-.5));

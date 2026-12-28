@@ -101,6 +101,22 @@ const SHAPES = {
   cinnamon: () => join([[rough(new T.CylinderGeometry(0.1, 0.095, 1, 22, 12, true, 0, 5), 0.06, 8, 1), (c, x, y, z) => c.copy(C('#7a4524')).lerp(C('#4c2611'), fbm(x * 12, y * 2, z * 12)), M(0, 0, 0, 0, 0, 1.57)], [rough(new T.CylinderGeometry(0.058, 0.06, 1, 16, 12, true, 1, 5), 0.06, 8, 2), '#57301a', M(0, 0, 0, 0, 0, 1.57)]]),
   cardamom: (s) => join([[warp(ball(0.5, 18, 12), (v) => { v.y *= 0.46; v.z *= 0.46; const a = Math.atan2(v.z, v.y); v.y *= 1 + 0.07 * Math.sin(a * 9); v.z *= 1 + 0.07 * Math.sin(a * 9); }), (c, x, y, z) => c.copy(C('#8a9450')).lerp(C('#b7b67c'), fbm(x * 3, y * 9, z * 9 + s))]]),
   cashew: (s) => join([[tube(Array.from({ length: 6 }, (_, i) => { const a = 0.1 + i * 0.52; return [Math.cos(a) * 0.32, Math.sin(a) * 0.32, 0]; }), (k) => 0.15 * Math.pow(Math.sin(Math.PI * Math.min(0.985, k * 0.96 + 0.025)), 0.4), 22, 12), (c, x, y, z) => c.copy(C('#e2c792')).lerp(C('#c79c5a'), fbm(x * 5, y * 5, z * 5 + s) * 0.8)]]),
+  // Torn oyster mushroom: a ruffled cap, pale gills, short stem
+  mushroom: (s) => join([[warp(cut(0.46, 0.09, 0.36, 0.85, 0.3, s + 6, 2.4), (v) => { v.y += Math.sin(v.x * 7 + s) * 0.04 - (v.x * v.x + v.z * v.z) * 0.35; }), (c, x, y, z) => c.copy(C('#cbb798')).lerp(C('#8d7355'), fbm(x * 3 + s, 2, z * 3) * 0.9).lerp(C('#efe5d0'), step(0.02, -0.06, y + (x * x + z * z) * 0.35) * 0.8)], [tube([[0.1, -0.03, 0], [0.32, -0.1, 0.03], [0.55, -0.14, 0.02 * s]], (k) => 0.12 - 0.05 * k, 14, 10), '#ebdfc8']]),
+  okra: (s) => join([[warp(new T.CylinderGeometry(0.46, 0.44, 0.42 + s * 0.12, 40, 4), (v) => { const a = Math.atan2(v.z, v.x), k = 1 + 0.09 * Math.cos(a * 5); v.x *= k; v.z *= k; }), (c, x, y, z) => { const r = Math.hypot(x, z), a = Math.atan2(z, x); c.copy(C('#c9d59a')).lerp(C('#f0ead0'), step(0.07, 0.03, Math.hypot(r - 0.24, Math.sin(a * 2.5) * 0.12)) * 0.9).lerp(C('#4d7a2b'), step(0.37, 0.43, r)); }]]),
+  jackfruit: (s) => join([[cut(0.5, 0.24, 0.36, 0.5, 0.3, s * 4 + 3, 3.4), (c, x, y, z) => c.copy(C('#e6cf92')).lerp(C('#c39a52'), step(0.45, 0.7, fbm(x * 2, y * 12, z * 12 + s)) * 0.8).lerp(C('#f2e6c2'), fbm(x * 7, y * 7, z * 7) * 0.5)]]),
+  jackseed: (s) => join([[cut(0.5, 0.3, 0.32, 0.95, 0.1, s), (c, x, y, z) => c.copy(C('#d9c3a0')).lerp(C('#8f6338'), step(0.42, 0.6, fbm(x * 3, y * 3, z * 3 + s)) * 0.9)]]),
+  beetroot: (s) => join([[cut(0.48, 0.32, 0.42, 0.28, 0.13, s * 3 + 8), (c, x, y, z) => c.copy(C('#5c0c2b')).lerp(C('#8e1f48'), step(0.4, 0.7, fbm(x * 2, y * 2, Math.hypot(x, z) * 14)) * 0.7)]]),
+  bittergourd: (s) => join([[warp(new T.TorusGeometry(0.34, 0.12, 12, 90).rotateX(1.5708), (v) => { const a = Math.atan2(v.z, v.x), r = Math.hypot(v.x, v.z), k = 1 + step(0.32, 0.46, r) * 0.07 * Math.sin(a * 11 + s) * (0.6 + 0.4 * Math.sin(a * 3 + s)) + 0.04 * Math.sin(a * 2 + s); v.x *= k; v.z *= k; v.y *= 0.75; }), (c, x, y, z) => c.copy(C('#d6dba4')).lerp(C('#4f7d30'), step(0.36, 0.44, Math.hypot(x, z))).lerp(C('#8a6a34'), fbm(x * 7, y * 7, z * 7 + s) * 0.35)]]),
+  capsicum: (s) => join([[tube(Array.from({ length: 6 }, (_, i) => { const a = i * 0.42 + s * 0.3; return [Math.cos(a) * 0.46, Math.sin(i + s) * 0.03, Math.sin(a) * 0.46]; }), (k) => 0.1 * Math.pow(Math.sin(Math.PI * Math.min(0.98, k * 0.94 + 0.03)), 0.35), 26, 12, 0.42), (c, x, y, z) => c.copy(C('#9fb53a')).lerp(C('#d8d47a'), step(0.46, 0.4, Math.hypot(x, z)) * 0.8)]]),
+  leek: (s) => join([0, 1].map((i) => [warp(new T.TorusGeometry(0.42 - i * 0.16, 0.045, 7, 44).rotateX(1.5708), (v) => { v.y *= 2.4; v.x *= 1 + 0.12 * Math.sin(s * 2 + i); }), s === 1 ? '#e4ebc4' : i ? '#c9da98' : '#7ba04a'])),
+  driedfish: (s) => join([[cut(0.52, 0.13, 0.28, 0.6, 0.45, s * 3 + 1, 3.6), (c, x, y, z) => c.copy(C('#a9794a')).lerp(C('#5d3a20'), step(0.4, 0.65, fbm(x * 3, y * 6, z * 12 + s))).lerp(C('#d9bf95'), step(0.66, 0.78, fbm(x * 12, y * 12, z * 12)) * 0.6)]]),
+  goraka: (s) => join([[cut(0.46, 0.17, 0.3, 0.9, 0.8, s * 3 + 2, 4), (c, x, y, z) => c.copy(C('#1c0f0b')).lerp(C('#4a2417'), fbm(x * 6, y * 6, z * 6))]]),
+  rawegg: (s) => join([[warp(ball(0.5, 48, 20), (v) => { const a = Math.atan2(v.z, v.x), k = 1 + 0.12 * Math.sin(a * 3 + s) + 0.06 * Math.sin(a * 7); v.x *= k; v.z *= k; v.y *= 0.1; }), '#f6f1e6'], [warp(ball(0.19, 32, 20), (v) => { v.y *= 0.62; }), '#f09a12', M(0.05, 0.06, 0.02)]]),
+  roti: (s) => join([[warp(cut(0.52, 0.045, 0.17, 0.35, 0.16, s * 5 + 2), (v) => { v.y += Math.sin(v.x * 4 + s) * 0.06; }), (c, x, y, z) => c.copy(C('#ead9b4')).lerp(C('#8a5426'), step(0.56, 0.7, fbm(x * 6 + s, 1, z * 8)) * 0.85)]]),
+  dough: (s) => join([[cut(0.5, 0.27, 0.48, 0.92, 0.1, s + 4), (c, x, y, z) => c.copy(C('#eadfc6')).lerp(C('#f7f1e2'), fbm(x * 4, y * 4, z * 4 + s)).lerp(C('#6b8a3f'), step(0.74, 0.8, fbm(x * 15, y * 15, z * 15)) * 0.7)]]),
+  crumb: () => join([[rough(ball(0.5, 8, 6), 0.5, 3, 1), '#f4ecdc']]),
+  chickpea: () => join([[rough(ball(0.5, 12, 9), 0.2, 2.4, 3), (c, x, y, z) => c.copy(C('#d8b272')).lerp(C('#b98a48'), fbm(x * 4, y * 4, z * 4))]]),
   mustard: () => join([[ball(0.5, 9, 7), '#221815']]),
   cumin: () => join([[ball(0.5, 9, 6), '#7c5a2c', M(0, 0, 0, 0, 0, 0, 1, 0.3, 0.3)]]),
   lentil: () => join([[ball(0.5, 12, 7), '#d9702a', M(0, 0, 0, 0, 0, 0, 1, 0.42, 1)]]),
@@ -111,7 +127,7 @@ const cache = {};
 // Small grains need one shape; bigger pieces come in three so no two look alike.
 export const shapes = (name, grain) => cache[name] ||= Array.from({ length: grain ? 1 : VARIANTS }, (_, i) => SHAPES[name](i));
 
-const WET = ['drumstick', 'meat', 'fish', 'prawn', 'tomato'];
+const WET = ['drumstick', 'meat', 'fish', 'prawn', 'tomato', 'beetroot', 'jackfruit', 'rawegg', 'capsicum'];
 export function foodMaterial(shape, grain) {
   const wet = WET.includes(shape), m = new T.MeshPhysicalMaterial({ vertexColors: true, side: T.DoubleSide, roughness: wet ? 0.42 : 0.6, clearcoat: wet ? 0.55 : shape === 'egg' ? 0.2 : 0.15, clearcoatRoughness: 0.28, envMapIntensity: 0.9 });
   const leafy = ['sprig', 'pandan', 'herb'].includes(shape);
@@ -120,8 +136,8 @@ export function foodMaterial(shape, grain) {
 
 // ---------- pot ----------
 const smooth = (pts, n) => new T.SplineCurve(pts.map((p) => new T.Vector2(p[0], p[1]))).getPoints(n);
-const OUT = [[0, 0], [0.85, 0.01], [1.3, 0.2], [1.62, 0.6], [1.72, 1.0], [1.72, 1.26], [1.76, 1.38], [1.81, 1.41], [1.82, 1.435], [1.79, 1.455]];
-const IN = [[1.79, 1.455], [1.71, 1.41], [1.67, 1.28], [1.67, 1.0], [1.56, 0.64], [1.25, 0.29], [0.85, 0.15], [0, 0.12]];
+const OUT = [[0, 0], [0.85, 0.02], [1.34, 0.22], [1.68, 0.62], [1.78, 1.0], [1.75, 1.22], [1.77, 1.33], [1.88, 1.43], [1.95, 1.5], [1.93, 1.56], [1.85, 1.57]];
+const IN = [[1.85, 1.57], [1.76, 1.5], [1.67, 1.34], [1.67, 1.0], [1.56, 0.64], [1.25, 0.29], [0.85, 0.15], [0, 0.12]];
 export function innerR(y) {
   for (let i = 0; i < IN.length - 1; i++) { const [r1, y1] = IN[i], [r2, y2] = IN[i + 1]; if (y <= y1 && y >= y2) return r2 + (r1 - r2) * (y - y2) / (y1 - y2 || 1); }
   return y > 1.4 ? 1.72 : 0.85;
@@ -133,49 +149,45 @@ export function floorY(r) {
 }
 export function pot() {
   const g = new T.Group();
-  // aged brass: uneven shine, faint hand-hammering, darker where the fire reaches it
-  const brass = real(new T.MeshStandardMaterial({ color: '#a5854f', metalness: 1, roughness: 0.34 }), { scale: 2.2, tint: 0.2, bump: 0.004, shine: 0.24, extra: 'diffuseColor.rgb*=mix(.16,1.,smoothstep(-.05,.85,vPot.y+(n1-.5)*.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.13,.07),smoothstep(.56,.8,n1)*.45);' });
-  const tin = real(new T.MeshStandardMaterial({ color: '#8f8b84', metalness: 1, roughness: 0.4, side: T.DoubleSide }), { scale: 3, stretch: [1, 5, 1], tint: 0.05, bump: 0.0008, shine: 0.09, crease: true, extra: 'if(uLevel>-5.){float ring=smoothstep(.1,.0,abs(vPot.y-uLevel-.05+(n1-.5)*.1));diffuseColor.rgb=mix(diffuseColor.rgb,uGravy*.55,ring*.65);}' });
-  const o = new T.LatheGeometry(smooth(OUT, 110), 160), p = o.attributes.position, n = o.attributes.normal;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (y > 1.24 || y < 0.1) continue;
-    const a = Math.atan2(z, x), row = Math.floor(y * 8), d = Math.sin(a * 34 + row * 1.7) * Math.sin(y * 50.26) * 0.07 * (0.5 + hash(row, Math.floor(a * 5.4), 1));
-    n.setXYZ(i, n.getX(i) - Math.sin(a) * d, n.getY(i) + d, n.getZ(i) + Math.cos(a) * d);
-  }
-  const outer = new T.Mesh(o, brass), inner = new T.Mesh(new T.LatheGeometry(smooth(IN, 70), 128), tin);
-  outer.castShadow = outer.receiveShadow = inner.receiveShadow = true; g.add(outer, inner);
-  for (const s of [-1, 1]) {
-    const h = new T.Mesh(new T.TubeGeometry(curve([[1.7, 1.1, -0.34], [1.92, 1.17, -0.33], [2.07, 1.24, -0.16], [2.09, 1.25, 0.16], [1.92, 1.17, 0.33], [1.7, 1.1, 0.34]]), 40, 0.05, 14), brass);
-    if (s < 0) h.rotation.y = Math.PI; h.castShadow = true; g.add(h);
-    for (const z of [-0.34, 0.34]) { const r = new T.Mesh(warp(ball(0.1), (v) => { v.x *= 0.45; }), brass); r.position.set(1.715 * s, 1.1, z); r.castShadow = true; g.add(r); }
-  }
+  // Hand-thrown clay: faint turning lines outside, black where the fire has licked it, dark glaze inside
+  const clay = clayMat("float soot=smoothstep(1.3,.2,vPot.y+(n1-.5)*1.5);diffuseColor.rgb*=mix(vec3(1.),vec3(.13,.11,.1),soot);");
+  const glaze = real(new T.MeshStandardMaterial({ color: '#4f2a1c', roughness: 0.46, envMapIntensity: 0.75, side: T.DoubleSide }), { scale: 2.6, stretch: [1, 3.2, 1], tint: 0.42, bump: 0.004, shine: 0.22, crease: true, extra: 'diffuseColor.rgb*=1.+.14*(vn(vec3(3.,vObj.y*30.,length(vObj.xz)*22.))-.5);if(uLevel>-5.){float ring=smoothstep(.1,.0,abs(vPot.y-uLevel-.05+(n1-.5)*.1));diffuseColor.rgb=mix(diffuseColor.rgb,uGravy*.55,ring*.65);}' });
+  const outer = new T.Mesh(warp(new T.LatheGeometry(smooth(OUT, 110), 160), (v) => { const a = Math.atan2(v.z, v.x), k = 1 + 0.006 * Math.sin(a * 2 + 1) + 0.004 * Math.sin(a * 5); v.x *= k; v.z *= k; }), clay), inner = new T.Mesh(new T.LatheGeometry(smooth(IN, 80), 128), glaze);
+  outer.castShadow = outer.receiveShadow = inner.receiveShadow = true; g.add(outer, inner); return g;
+}
+function clayMat(extra = '') { return real(new T.MeshStandardMaterial({ color: '#94502f', roughness: 0.97, envMapIntensity: 0.55, side: T.DoubleSide }), { scale: 2.4, tint: 0.5, bump: 0.012, shine: 0.05, extra: 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.19,.12),smoothstep(.45,.72,n1)*.5);diffuseColor.rgb*=.82+.4*n2;diffuseColor.rgb*=1.+.2*(vn(vec3(1.,vObj.y*34.,2.+n1))-.5);' + extra }); }
+
+// Three hearth stones, burning firewood and a few things from the kitchen
+export const FLOOR = -0.95;
+export function hearth() {
+  const g = new T.Group(), add = (geo, m, x, y, z, ry = 0, rz = 0) => { const q = new T.Mesh(geo, m); q.position.set(x, y, z); q.rotation.set(0, ry, rz); q.castShadow = q.receiveShadow = true; g.add(q); return q; };
+  const stone = real(new T.MeshStandardMaterial({ color: '#8c7d6c', roughness: 0.92 }), { scale: 3.4, tint: 0.5, bump: 0.03, shine: 0.1, extra: 'float hr=length(vPot.xz);diffuseColor.rgb*=mix(.14,1.,smoothstep(1.05,1.75,hr+(n1-.5)*.5));' });
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.52; add(cut(0.36, 0.58, 0.42, 0.55, 0.22, i * 4 + 2, 1.8), stone, Math.cos(a) * 1.5, FLOOR + 0.5, Math.sin(a) * 1.5, -a); }
+  const wood = real(new T.MeshStandardMaterial({ color: '#7a5638', roughness: 0.95 }), { scale: 3, stretch: [0.5, 5, 5], tint: 0.7, bump: 0.03, shine: 0.05, extra: 'float hr=length(vPot.xz)+(n1-.5)*.7;diffuseColor.rgb*=mix(.09,1.,smoothstep(1.25,1.95,hr));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34),smoothstep(.62,.75,n2)*smoothstep(1.7,1.2,hr)*.6);float em=smoothstep(.5,.72,n2+.12*sin(uTime*1.3+n1*20.))*smoothstep(1.75,1.0,hr);totalEmissiveRadiance+=vec3(1.,.2,.025)*em*uFire*3.;' });
+  [[1.57, 1.5, 0.13], [2.1, 1.35, 0.1], [3.55, 1.45, 0.14], [4.4, 1.3, 0.1], [5.65, 1.5, 0.13], [0.05, 1.25, 0.1]].forEach(([a, r, w], i) => add(rough(new T.CylinderGeometry(w * 0.85, w, 2.1, 18, 24).rotateZ(1.5708), 0.16, 3, i), wood, Math.cos(a) * r, FLOOR + w + 0.05, Math.sin(a) * r, -a + 0.12, 0.05));
+  // spices waiting by the fire
+  const clay = clayMat(), bowl = lathe([[0, 0], [0.24, 0], [0.4, 0.13], [0.46, 0.27], [0.43, 0.29], [0.36, 0.15], [0.2, 0.06], [0, 0.05]], 56);
+  for (const [x, z, c, s] of [[2.5, 1.35, '#c4210f', 1], [2.95, 0.55, '#e59206', 0.8], [-2.65, 1.1, '#b5701d', 0.9]]) { add(bowl, clay, x, FLOOR, z).scale.setScalar(s); const h = add(heap(), powderMaterial(c), x, FLOOR + 0.14 * s, z, x); h.scale.set(0.36 * s, 0.2 * s, 0.36 * s); }
+  const lay = (name, v, x, z, s, ry, up) => { const q = add(shapes(name)[v], foodMaterial(name), x, FLOOR + up, z, ry); q.scale.setScalar(s); return q; };
+  lay('sprig', 0, 2.35, -1.35, 0.9, 0.5, 0.06); lay('sprig', 1, 2.7, -1.0, 0.8, 2.2, 0.08); lay('redchilli', 0, 3.1, 1.6, 0.6, 0.7, 0.05); lay('redchilli', 1, 2.0, 2.1, 0.6, 2.5, 0.05); lay('garlic', 0, 1.7, 2.3, 0.4, 1, 0.12).rotation.x = 1.4; lay('garlic', 2, -2.1, 1.95, 0.38, 2, 0.12).rotation.x = 1.4; lay('cinnamon', 0, -2.6, 0.35, 0.8, 0.9, 0.08); lay('cardamom', 0, -2.3, 1.7, 0.18, 0.4, 0.05); lay('cardamom', 1, 2.15, 1.85, 0.18, 1.4, 0.05);
   return g;
 }
 
-// Cast-iron gas ring
-export function stove() {
-  const g = new T.Group(), iron = real(new T.MeshStandardMaterial({ color: '#26272a', metalness: 0.55, roughness: 0.62 }), { scale: 16, tint: 0.35, bump: 0.006, shine: 0.25 }), steel = real(new T.MeshStandardMaterial({ color: '#4b4a48', metalness: 1, roughness: 0.46 }), { scale: 2.5, tint: 0.14, bump: 0.0006, shine: 0.2 });
-  const add = (geo, m, x, y, z, ry = 0) => { const q = new T.Mesh(geo, m); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = q.receiveShadow = true; g.add(q); };
-  add(new T.CylinderGeometry(2.0, 2.04, 0.11, 110), steel, 0, -0.68, 0);
-  add(lathe([[0, -0.4], [0.62, -0.4], [0.78, -0.43], [0.82, -0.5], [0.8, -0.6], [0, -0.6]], 60), iron, 0, 0, 0);
-  add(new T.TorusGeometry(1.52, 0.055, 10, 80).rotateX(1.5708), iron, 0, -0.1, 0);
-  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.4; add(cut(0.42, 0.055, 0.05, 0.3, 0.02, 1), iron, Math.cos(a) * 1.2, -0.06, Math.sin(a) * 1.2, -a); if (i % 2) add(cut(0.055, 0.28, 0.055, 0.3, 0.02, 1), iron, Math.cos(a) * 1.56, -0.36, Math.sin(a) * 1.56, -a); }
-  return g;
-}
-
-// Dark stone worktop; light falls off away from the pot like a window-lit kitchen.
+// Packed clay floor with ash around the fire, lit by the flames and dark beyond.
 export function worktop(uTone) {
-  const m = real(new T.MeshStandardMaterial({ color: '#4c4a47', roughness: 0.5, metalness: 0 }), { scale: 0.9, tint: 0.5, bump: 0.01, shine: 0.3, extra: `
-    float v=fbm(vObj*.55+fbm(vObj*1.1)*2.2);diffuseColor.rgb*=.6+v*.8;float sp1=vn(vObj*34.);diffuseColor.rgb*=1.+(sp1-.5)*.5;diffuseColor.rgb+=smoothstep(.86,.95,sp1)*.05;
-    diffuseColor.rgb*=mix(vec3(1.),uTone*5.,.55);float fall=smoothstep(8.5,1.6,length(vPot.xz-vec2(-.5,.6)));diffuseColor.rgb*=.1+.9*fall;` });
+  const m = real(new T.MeshStandardMaterial({ color: '#5d4a3a', roughness: 0.94, metalness: 0 }), { scale: 0.9, tint: 0.45, bump: 0.02, shine: 0.1, extra: `
+    float v=fbm(vObj*.7+4.),gr=vn(vObj*21.)*.6+vn(vObj*47.)*.4;diffuseColor.rgb*=.72+v*.6;diffuseColor.rgb*=1.+(gr-.5)*.38;
+    float hr=length(vPot.xz)+(n1-.5)*1.5;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.185,.17)*(.6+gr*.8),smoothstep(2.4,1.5,hr)*.75);diffuseColor.rgb*=mix(.35,1.,smoothstep(1.1,2.1,hr));
+    totalEmissiveRadiance+=vec3(1.,.2,.03)*smoothstep(.68,.86,n2)*smoothstep(1.5,.8,hr)*uFire*2.5;
+    diffuseColor.rgb*=mix(vec3(1.),uTone*5.,.22);float fall=smoothstep(8.5,1.6,length(vPot.xz-vec2(-.5,.6)));diffuseColor.rgb*=.1+.9*fall;` });
   const f = m.onBeforeCompile; m.onBeforeCompile = (s) => { f(s); s.uniforms.uTone = uTone; s.fragmentShader = 'uniform vec3 uTone;\n' + s.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\nfloat ff=smoothstep(8.5,1.6,length(vPot.xz-vec2(-.5,.6)));float under=smoothstep(1.7,2.7,length(vPot.xz));reflectedLight.indirectDiffuse*=(.25+.75*under);reflectedLight.indirectSpecular*=(.08+.92*ff)*(.2+.8*under);'); };
   m.customProgramCacheKey = () => 'worktop';
-  const q = new T.Mesh(new T.PlaneGeometry(60, 60).rotateX(-1.5708), m); q.position.y = -0.74; q.receiveShadow = true; return q;
+  const q = new T.Mesh(new T.PlaneGeometry(60, 60).rotateX(-1.5708), m); q.position.y = FLOOR; q.receiveShadow = true; return q;
 }
 
 // ---------- gravy ----------
 export function gravy() {
-  const m = new T.MeshPhysicalMaterial({ roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.12, transparent: true, envMapIntensity: 0.9 });
+  const m = new T.MeshPhysicalMaterial({ roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.12, transparent: true, envMapIntensity: 0.62 });
   const uOil = { value: 0 }, uClear = { value: 0 };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, { uOil, uClear });
@@ -191,9 +203,9 @@ export function gravy() {
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.34,.2,.14),body*smoothstep(.8,.92,a3)*.7);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.95,.42,.16),gO*.62);
         diffuseColor.rgb*=mix(1.,.55,smoothstep(.86,1.,vR));
-        gH=a1+a2*.35+(a3*.06+gO*.12)*body;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(roughnessFactor+(a2-.5)*.3,.12,1.),.07,max(gO,uClear*.9));')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=relief(normal,-vViewPosition,gH,.03+uBoil*.1);');
+        gH=a1+a2*.3+gO*.1*body;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(roughnessFactor+(a2-.5)*.3,.26,1.),.2,max(gO,uClear*.9));')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=relief(normal,-vViewPosition,gH,.014+uBoil*.012);');
   };
   m.userData = { uOil, uClear }; return m;
 }
@@ -233,13 +245,20 @@ export function ladle() {
   const b = new T.Mesh(warp(ball(0.3, 28, 20), (v) => { v.y *= 1.3; v.z = v.z * 0.24 + v.x * v.x * 0.5; }), wood), h = new T.Mesh(tube([[0, 0.25, 0], [0, 1, 0.02], [0, 2.2, 0], [0, 4.2, -0.05]], (k) => 0.075 - 0.02 * k, 30, 14, 1), wood); b.castShadow = h.castShadow = true; g.add(b, h); return g;
 }
 export function lid() {
-  const g = new T.Group(), steel = steelMat();
-  const glass = new T.Mesh(new T.SphereGeometry(3.4, 72, 16, 0, 6.2832, 0, 0.522), new T.MeshPhysicalMaterial({ color: '#e8efec', transparent: true, opacity: 0.16, roughness: 0.03, clearcoat: 1, envMapIntensity: 1.6, depthWrite: false })); glass.position.y = -2.945; glass.renderOrder = 5;
-  const fog = new T.Mesh(glass.geometry, new T.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0, roughness: 1, depthWrite: false })); fog.position.y = -2.96; fog.renderOrder = 4; g.userData.fog = fog;
-  const rim = new T.Mesh(new T.TorusGeometry(1.705, 0.035, 12, 120).rotateX(1.5708), steel), knob = new T.Mesh(lathe([[0, 0], [0.13, 0], [0.1, 0.1], [0.12, 0.14], [0.21, 0.19], [0.21, 0.25], [0.15, 0.29], [0, 0.3]], 36), new T.MeshStandardMaterial({ color: '#17181a', roughness: 0.35 })); knob.position.y = 0.45; rim.castShadow = true; g.add(fog, glass, rim, knob); return g;
+  const g = new T.Group(), clay = clayMat();
+  const dome = new T.Mesh(lathe([[1.7, 0.02], [1.8, 0], [1.84, 0.05], [1.8, 0.1], [1.6, 0.15], [1.2, 0.32], [0.6, 0.48], [0, 0.53]], 128), clay), knob = new T.Mesh(lathe([[0.17, 0], [0.13, 0.08], [0.15, 0.13], [0.25, 0.19], [0.25, 0.25], [0.16, 0.3], [0, 0.31]], 44), clay);
+  knob.position.y = 0.48; dome.castShadow = dome.receiveShadow = knob.castShadow = true; g.add(dome, knob); return g;
 }
+// Wood fire: sheets of moving noise that always face the camera
 export function flameMaterial() {
-  return new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uPower: { value: 1 } },
-    vertexShader: 'varying vec3 vN,vV;varying float vH;void main(){vec4 p=instanceMatrix*vec4(position,1.);vH=position.y;vec4 m=modelViewMatrix*p;vV=-m.xyz;vN=normalMatrix*mat3(instanceMatrix)*normal;gl_Position=projectionMatrix*m;}',
-    fragmentShader: 'uniform float uPower;varying vec3 vN,vV;varying float vH;void main(){float f=abs(dot(normalize(vN),normalize(vV)));float h=clamp(vH,0.,1.);vec3 c=mix(vec3(.05,.22,1.),vec3(.18,.45,1.),h);c=mix(c,vec3(1.,.5,.16),smoothstep(.72,1.,h)*.5);float a=pow(f,1.6)*(1.-h)*.75*smoothstep(0.,.08,h);gl_FragColor=vec4(c*a*uPower,a*uPower);}' });
+  return new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { uPower: { value: 1 }, uTime: U.uTime, uNoise: U.uNoise },
+    vertexShader: 'varying vec2 vU;varying float vS;void main(){vU=uv;vS=float(gl_InstanceID)*7.31;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+    fragmentShader: NOISE + `uniform float uPower,uTime;varying vec2 vU;varying float vS;void main(){
+      float y=vU.y,x=(vU.x-.5)*2.,T=uTime*(1.5+.35*sin(vS));
+      float a=fbm(vec3(x*1.7+vS,y*2.1-T,vS+uTime*.35)),b=fbm(vec3(x*4.6-vS,y*4.2-T*1.7,uTime*.6));
+      x+=(a-.5)*1.5*y;float w=(1.-y)*(.45+.55*smoothstep(0.,.25,y));
+      float d=w-abs(x)*1.1+(b-.5)*1.15*(.25+y)-(1.-uPower)*.75;
+      float k=smoothstep(0.,.55,d)*smoothstep(0.,.16,y)*smoothstep(1.,.55,y)*smoothstep(1.,.75,abs(vU.x-.5)*2.);
+      vec3 c=mix(vec3(.75,.1,.01),vec3(1.,.42,.06),smoothstep(.05,.4,d));c=mix(c,vec3(1.,.82,.42),smoothstep(.35,.85,d));
+      gl_FragColor=vec4(c*k*.85,k);}` });
 }
