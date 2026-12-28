@@ -4,6 +4,13 @@
   "private": true,
   "type": "module",
   "description": "Recipe admin and 3D guest recipe pages for Priya Dream Kitchen",
-  "scripts": { "start": "node server.js" },
+  "scripts": {
+    "start": "node server.js",
+    "cf:dev": "npx wrangler dev",
+    "cf:deploy": "npx wrangler deploy",
+    "cf:db:init:local": "npx wrangler d1 execute priya-dream-kitchen --local --file=./schema.sql",
+    "cf:db:init:remote": "npx wrangler d1 execute priya-dream-kitchen --remote --file=./schema.sql",
+    "cf:export": "node scripts/export-d1-seed.js"
+  },
   "engines": { "node": ">=18" }
 }

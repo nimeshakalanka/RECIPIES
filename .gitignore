@@ -1,3 +1,6 @@
 data/
 node_modules/
 .claude/
+.wrangler/
+.dev.vars
+seed-data.sql
