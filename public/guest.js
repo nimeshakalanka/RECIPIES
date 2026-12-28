@@ -34,7 +34,7 @@ function start(guest) {
   segs.push({ type: 'hero', r: 0, len: 0.8, on: true, node: el('article', 'panel first', el('h1', '', `${guest.name}, you cooked this`), el('p', 'note', guest.message || 'Thank you for cooking with us. Here is everything you made, one step at a time.'), dishes, button('begin', 'Start cooking', () => step(1)), el('p', 'cue', 'Or just scroll')) });
   recipes.forEach((r, i) => {
     const facts = [r.serves && `Serves ${r.serves}`, r.minutes && `${r.minutes} minutes`].filter(Boolean).join(', ');
-    segs.push({ type: 'intro', r: i, len: 1.3, node: el('article', 'panel', el('h2', '', r.name), r.blurb && el('p', 'note', r.blurb), facts && el('p', 'facts', facts), el('p', 'needs', el('b', '', 'You need '), shopping(r).join(', ') + '.')) });
+    segs.push({ type: 'intro', r: i, len: 1.3, node: el('article', 'panel', el('h2', '', r.name), r.blurb && el('p', 'note', r.blurb), facts && el('p', 'facts', facts), el('p', 'needs', el('b', '', 'You need '), shopping(r).join(', ') + '.'), button('list', `See the ${shopping(r).length} ingredients`, () => { ride = null; document.querySelectorAll('.card')[i].scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); })) });
     r.steps.forEach((s, j) => {
       const p = phrase(s), amt = p.amount && el('span', 'amt', p.amount);
       segs.push({ type: 'step', r: i, i: j, len: 1, node: el('article', 'panel', el('p', 'where', `${r.name}, step ${j + 1} of ${r.steps.length}`), el('h2', 'step', p.before + ' ', amt, p.after && (amt ? ' ' : '') + p.after), s.note && el('p', 'note', s.note), timers(s)), amt, step: s });
