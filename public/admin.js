@@ -148,7 +148,7 @@ function edit(main, src) {
     el('div.basics', {}, field('name', 'Recipe name', 'w4', { required: true, maxlength: 80 }), field('tone', 'Page colour', 'w2', { kids: Object.entries(TONES).map(([v, t]) => el('option', { value: v }, t.label)) }, 'select'),
       field('blurb', 'One line about it', 'w6', { maxlength: 160 }), field('serves', 'Serves', 'w2', num), field('minutes', 'Total minutes', 'w2', num)),
     el('h2', {}, 'Steps'), el('p.soft', {}, 'Each step is one scroll on the guest page.'), list,
-    el('div.row', {}, quick('+ Ingredient', { action: 'add', item: 'onion', qty: 1, unit: '', label: '' }), quick('+ Stir', { action: 'stir' }), quick('+ Light the fire', { action: 'heat' }), quick('+ Cook', { action: 'cook', minutes: 10, lid: false }), quick('+ Ready to serve', { action: 'serve' })),
+    el('div.row', {}, quick('+ Ingredient', { action: 'add', item: 'onion', qty: 1, unit: '', label: '' }), quick('+ Stir', { action: 'stir' }), quick('+ Light the fire', { action: 'heat' }), quick('+ Cook', { action: 'cook', minutes: 10, lid: false }), quick('+ Take everything out', { action: 'empty' }), quick('+ Ready to serve', { action: 'serve' })),
     el('div.savebar.row', { style: 'margin-top:24px' }, el('button.btn.main', {}, 'Save recipe'), el('button.btn', { type: 'button', onclick: () => show('recipes') }, 'Cancel'), err)), preview));
   paint();
 

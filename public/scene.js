@@ -10,6 +10,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const sm = (a, b, t) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
 const lerp = (a, b, t) => a + (b - a) * t;
 const BASE = 0.13, WHITE = new T.Color('#fff');
+const BROWNS = { brinjalsticks: '#6b3a1c', mango: '#b07c42' }; // what long cooking turns them into
 const LYING = ['egg', 'garlic'];
 const tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpQ2 = new T.Quaternion(), tmpV = new T.Vector3(), tmpS = new T.Vector3(), tmpE = new T.Euler(), tmpC = new T.Color(), axis = new T.Vector3();
 // Mix like pigment, not like light: chilli + coconut milk = orange, not pale pink.
@@ -26,7 +27,7 @@ function liquidSize(s) {
 // Work out what the pot looks like after every step.
 function timeline(steps) {
   const heatFirst = !steps.some((s) => s.action === 'heat');
-  let s = { pile: 0, vol: 0, col: new T.Color('#eadfc6'), op: 0.5, tint: 0, cooked: 0, flame: heatFirst ? 1 : 0, rot: 0, dry: 0 }, pend = [];
+  let s = { pile: 0, vol: 0, col: new T.Color('#a8662e'), op: 0.5, tint: 0, cooked: 0, flame: heatFirst ? 1 : 0, rot: 0, dry: 0 }, pend = [];
   const out = [s], merge = [];
   steps.forEach((st, i) => {
     s = { ...s, col: s.col.clone() };
@@ -37,24 +38,26 @@ function timeline(steps) {
         s.pile += d.pile; if (d.dye) pend.push({ i, c: new T.Color(d.dye[0]), m: d.dye[1] });
         if (d.vol) { if (d.dry && s.vol < 0.12) s.dry = 1; s.vol += d.vol; s.col.set(d.color); s.op = 1; }
       } else if (d.kind === 'powder') {
+        if (st.item === 'sugar') s.sweet = true; // sugar darkens a spiced sauce as it cooks
         const q = SPOONS.includes(st.unit) ? Number(st.qty) || 1 : 1;
         pend.push({ i, c: new T.Color(d.color), m: Math.min(0.7, d.mix * (0.55 + 0.4 * q) * (st.unit === 'tsp' ? 0.7 : 1)) });
       } else {
         blend();
-        s.dry = 0; const k = liquidSize(st), first = s.vol === 0 && s.tint === 0;
-        s.op = first ? d.opacity : lerp(s.op, d.opacity, d.mix); s.vol += d.vol * k;
-        mix(s.col, tmpC.set(d.color), first ? 1 : Math.min(0.8, d.mix * k));
+        s.dry = 0; const k = liquidSize(st), fat = d.fat && s.vol === 0, first = s.vol === 0 && s.tint < 0.1, was = s.vol;
+        s.op = first || fat ? d.opacity : lerp(s.op, d.opacity, d.opacity === 1 && d.vol > 0.1 ? 0.85 : d.mix); s.vol += d.fat && /deep/i.test(st.note) ? 0.34 : d.vol * k;
+        mix(s.col, tmpC.set(d.color), first ? 1 : Math.max(Math.min(0.8, d.mix * k), clamp(1 - s.tint / 0.25) * d.vol / (was + d.vol))); // milk into plain oil turns it milky
         if (d.opacity === 1) s.tint = Math.min(0.8, s.tint + 0.08);
       }
     }
     if (st.action === 'heat') s.flame = 1;
     if (st.action === 'stir') { blend(); s.rot += 2.6; }
-    if (st.action === 'cook') { blend(); s.flame = 1; s.cooked = Math.min(1, s.cooked + 0.25 + (st.minutes || 15) / 30); s.rot += 0.5; s.op = Math.min(1, s.op + 0.15); s.col.multiplyScalar(0.84); mix(s.col, tmpC.set('#7d3a0c'), 0.14 * Math.min(1, s.tint * 1.4)); }
+    if (st.action === 'cook') { blend(); s.flame = 1; s.cooked = Math.min(1, s.cooked + 0.25 + (st.minutes || 15) / 30); s.rot += 0.5; if (s.op > 0.6) s.op = Math.min(1, s.op + 0.15); s.col.multiplyScalar(0.84); if (s.sweet && s.tint > 0.3) mix(s.col, tmpC.set('#2e1206'), 0.45); mix(s.col, tmpC.set('#7d3a0c'), 0.14 * Math.min(1, s.tint * 1.4)); }
+    if (st.action === 'empty') { pend = []; s = { pile: 0, vol: 0, col: new T.Color('#a8662e'), op: 0.5, tint: 0, cooked: 0, flame: 0, rot: s.rot, dry: 0 }; }
     if (st.action === 'serve') { blend(); s.flame = 0.8; }
     out.push(s);
   });
-  const end = out[out.length - 1], k = Math.min(1, 0.9 / (end.pile * 0.7 + end.vol || 1), 0.92 / (end.pile || 1));
-  for (const o of out) { o.pileY = BASE + o.pile * k; o.level = o.vol > 0 ? BASE + (o.pile * 0.7 + o.vol) * k : 0.05; o.top = Math.max(o.pileY, o.level); }
+  const most = (f) => Math.max(...out.map(f)) || 1, k = Math.min(1, 0.9 / most((o) => o.pile * 0.7 + o.vol), 0.92 / most((o) => o.pile)); // the fullest the pot ever gets
+  for (const o of out) { o.pileY = BASE + o.pile * k; o.level = o.vol > 0 ? BASE + (o.pile * 0.7 * Math.min(1, o.vol / 0.14) + o.vol) * k : 0.05; o.top = Math.max(o.pileY, o.level); }
   return { snaps: out, merge, k };
 }
 
@@ -106,6 +109,7 @@ function buildRecipe(recipe) {
       g.add(w, stream); tools.add(g); parts.push({ i, type: 'pour', g, w, stream });
     }
   });
+  for (const q of parts) { const e = steps.findIndex((s, i) => i > q.i && s.action === 'empty'); q.end = e < 0 ? 1e9 : e; } // food that is lifted out again
   return { steps, snaps, k, contents, tools, parts, key: '' };
 }
 export class Kitchen {
@@ -186,9 +190,10 @@ export class Kitchen {
     if (this.cur !== B) { for (const o of this.built.values()) o.contents.visible = o.tools.visible = o === B; this.cur = B; B.key = ''; }
 
     const n = B.steps.length, p = clamp(P, 0, n), i = Math.min(n - 1, Math.floor(p)), t = p - i, st = B.steps[i], A = B.snaps[i], Z = B.snaps[i + 1];
-    const d = st.action === 'add' ? ITEMS[st.item] : null, k = st.action === 'heat' ? sm(0.15, 0.5, t) : st.action === 'cook' ? sm(0.1, 0.9, t) : st.action === 'stir' ? sm(0.12, 0.88, t) : d?.kind === 'solid' ? sm(0.12, 0.85, t) : sm(0.3, 0.78, t);
+    const d = st.action === 'add' ? ITEMS[st.item] : null, k = st.action === 'heat' ? sm(0.15, 0.5, t) : st.action === 'cook' ? sm(0.1, 0.9, t) : st.action === 'empty' ? sm(0.3, 0.75, t) : st.action === 'stir' ? sm(0.12, 0.88, t) : d?.kind === 'solid' ? sm(0.12, 0.85, t) : sm(0.3, 0.78, t);
     const s = {}; for (const f of ['level', 'op', 'tint', 'cooked', 'flame', 'rot', 'vol', 'top', 'dry']) s[f] = lerp(A[f], Z[f], k);
-    const col = this._col; col.copy(A.col).lerp(Z.col, k);
+    if (st.action === 'empty') { s.tint = A.tint; s.cooked = A.cooked; }
+    const col = this._col; col.copy(A.col).lerp(Z.col, st.action === 'empty' ? 0 : k).multiplyScalar(lerp(0.42, 1, clamp(s.vol / 0.16))); // a thick paste is darker than a sauce
     const cooking = st.action === 'cook' ? sm(0.08, 0.25, t) * (i === n - 1 ? 1 : 1 - 0.7 * sm(0.85, 1, t)) : 0;
     const wet = clamp(s.vol / 0.15) * (1 - s.dry), boil = Math.max(cooking, 0.22 * s.flame) * wet;
 
@@ -235,9 +240,9 @@ export class Kitchen {
     for (const q of B.parts) {
       const tt = p - q.i, on = q.i === i;
       if (q.type === 'solid') {
-        for (const m of q.meshes) m.visible = tt > 0; if (tt <= 0) continue;
+        for (const m of q.meshes) m.visible = tt > 0 && p < q.end + 0.8; if (tt <= 0 || p >= q.end + 0.8) continue;
         const it = B.steps[q.i].item, meat = ['chicken', 'mutton', 'beef', 'prawns', 'fish'].includes(it);
-        q.mat.color.copy(WHITE); if (meat) q.mat.color.lerp(tmpC.set(it === 'prawns' ? '#ffb48a' : '#bb8350'), s.cooked * (it === 'prawns' ? 1 : 0.85)); else q.mat.color.multiplyScalar(1 - 0.16 * s.cooked);
+        q.mat.color.copy(WHITE); if (BROWNS[it]) q.mat.color.lerp(tmpC.set(BROWNS[it]), Math.min(1, s.cooked * 1.35)); else if (meat) q.mat.color.lerp(tmpC.set(it === 'prawns' ? '#ffb48a' : '#bb8350'), s.cooked * (it === 'prawns' ? 1 : 0.85)); else q.mat.color.multiplyScalar(1 - 0.16 * s.cooked);
         q.coat.value = clamp((s.tint - q.base) * ({ egg: 0.3, sprig: 0.25, herb: 0.1, pandan: 0.25, greenchilli: 0.2, redchilli: 0.2, onion: 0.55, prawn: 0.6, tomato: 0.4, drumstick: 1.15, meat: 1.2 }[q.d.shape] ?? 0.7));
         if (dirty) this._solids(q, tt, s, cooking * wet, time);
       } else if (q.type === 'spoon') { q.g.visible = on && t < 0.98; this._spoons(q, tt, s, p); }
@@ -257,6 +262,7 @@ export class Kitchen {
       const o = q.list[j], a = 0.06 + span * j / q.n, u = clamp((t - a) / land), e = u * u;
       let y = o.f ? Math.max(o.y, s.level + o.s * (0.06 - o.sink * 0.17)) : o.y;
       if (u >= 1 && o.f && !q.grain) y += boil * 0.009 * Math.sin(time * 5 + o.r * 20);
+      if (t + q.i > q.end) y += Math.pow(clamp((t + q.i - q.end - 0.1 - 0.15 * o.r) / 0.5), 2) * 7;
       const near = lerp(q.grain ? 0.4 : 0.72, 1, u);
       tmpV.set(o.x * near, lerp(q.grain ? 4.6 : 5.4, y, e), o.z * near);
       tmpQ.copy(o.q); if (u < 1) tmpQ.premultiply(tmpQ2.setFromAxisAngle(o.ax, (1 - u) * o.sp * 0.45));
@@ -270,7 +276,7 @@ export class Kitchen {
     const w = 0.52 / q.n, gone = q.merge === 1e9 ? 0 : sm(0.1, 0.7, p - q.merge), rot = -s.rot;
     q.spoons.forEach((o, j) => {
       const a = 0.2 + w * j, tip = sm(a, a + w * 0.4, t), fall = sm(a + w * 0.22, a + w * 0.95, t), out = 1 - sm(0, 0.17, t) + sm(0.8, 0.97, t);
-      if (o.mound) { const m = o.mound; m.visible = fall > 0.01 && gone < 0.99; if (m.visible) { const z = 0.44 * o.size * Math.cbrt(fall * o.full); m.position.set(o.x, Math.max(s.level, lerp(BASE, s.top, 0.5)) + 0.012 - gone * 0.05, o.z); m.rotation.y = j * 2 + q.i; m.scale.set(z * (1 + gone * 0.8), 0.17 * o.size * Math.sqrt(fall * o.full) * (1 - gone * 0.9), z * (1 + gone * 0.8)); m.material.opacity = 1 - gone; } }
+      if (o.mound) { const m = o.mound; m.visible = fall > 0.01 && gone < 0.99 && p < q.end + 0.4; if (m.visible) { const z = 0.44 * o.size * Math.cbrt(fall * o.full); m.position.set(o.x, Math.max(s.level, lerp(BASE, s.top, 0.5)) + 0.012 - gone * 0.05, o.z); m.rotation.y = j * 2 + q.i; m.scale.set(z * (1 + gone * 0.8), 0.17 * o.size * Math.sqrt(fall * o.full) * (1 - gone * 0.9), z * (1 + gone * 0.8)); m.material.opacity = 1 - gone; } }
       if (!q.g.visible) return;
       o.holder.position.set(o.x + Math.cos(o.a) * out * 1.1, 1.95 + out * 4.6, o.z - Math.sin(o.a) * out * 1.1);
       o.holder.scale.setScalar(o.size); o.sp.rotation.x = tip * 1.75 + (tip > 0.05 && tip < 0.99 || fall < 1 && fall > 0 ? Math.sin(t * 260) * 0.035 : 0); // a small shake, as a hand would

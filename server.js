@@ -5,7 +5,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import seed from './seed-complete.js';
+import seed, { ADDED } from './seed-complete.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -35,6 +35,9 @@ if (db.catalogVersion !== 'srilankan-17') {
   db.guests = (db.guests || []).map((g) => ({ ...g, recipes: [] }));
   db.catalogVersion = 'srilankan-17';
 }
+const addedBefore = db.added || [];
+for (const r of cleanSeed) if (ADDED.includes(r.id) && !addedBefore.includes(r.id) && !db.recipes.some((x) => x.id === r.id)) db.recipes.push(r);
+db.added = ADDED;
 function save() {
   fs.writeFileSync(DB + '.tmp', JSON.stringify(db, null, 2));
   fs.renameSync(DB + '.tmp', DB);
@@ -66,7 +69,7 @@ let fails = [];
 // ---------- cleaning what the admin sends ----------
 const str = (v, n) => String(v ?? '').trim().slice(0, n);
 const num = (v, max) => Math.min(max, Math.max(0, Number(v) || 0));
-const ACTIONS = ['heat', 'add', 'stir', 'cook', 'serve'];
+const ACTIONS = ['heat', 'add', 'stir', 'cook', 'empty', 'serve'];
 function cleanRecipe(b) {
   const name = str(b.name, 80);
   if (!name) throw new Error('Give the recipe a name.');

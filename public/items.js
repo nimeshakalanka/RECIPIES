@@ -33,6 +33,9 @@ export const ITEMS = {
   cashew: S('cashew nuts', 'cashew', 14, 0.06, 0.16),
   mustard: S('mustard seeds', 'mustard', 90, 0.01, 0.032),
   cumin: S('cumin seeds', 'cumin', 90, 0.01, 0.05),
+  mango: S('green mango', 'mango', 19, 0.4, 0.46, { many: 'green mangoes', cut: true }),
+  brinjalsticks: S('brinjal', 'brinjalstick', 34, 0.34, 0.42, { many: 'brinjals', cut: true }),
+  friedbrinjal: S('fried brinjal', 'friedbrinjal', 40, 0.42, 0.46, { cut: true, made: true }),
   mushroom: S('mushrooms', 'mushroom', 16, 0.24, 0.34),
   okra: S('lady fingers (okra)', 'okra', 20, 0.18, 0.2),
   jackfruit: S('young jackfruit', 'jackfruit', 12, 0.28, 0.32),
@@ -53,18 +56,20 @@ export const ITEMS = {
   rice: S('rice', 'rice', 900, 0, 0.12, { vol: 0.42, mix: 1, color: '#f4eddb', dry: true }),
   coconut: S('grated coconut', 'shred', 220, 0.03, 0.09),
 
-  chilli: P('chilli powder', '#c4210f', 0.34),
+  chilli: P('chilli powder', '#ab1d0c', 0.34),
+  chilliflakes: P('chilli flakes', '#8a1d0b', 0.34),
+  mustardpowder: P('ground mustard', '#a58a1e', 0.2),
   turmeric: P('turmeric powder', '#e59206', 0.42),
   currypowder: P('curry powder', '#b5701d', 0.28),
-  roastedcurry: P('roasted curry powder', '#5d3116', 0.3),
+  roastedcurry: P('roasted curry powder', '#43200e', 0.6),
   corianderpowder: P('coriander powder', '#a88243', 0.2),
   garammasala: P('garam masala', '#6f3f1d', 0.2),
   pepper: P('black pepper', '#33291f', 0.12),
   salt: P('salt', '#ffffff', 0.02),
   sugar: P('sugar', '#fff8ea', 0.02),
 
-  oil: L('oil', '#f2bd2c', 0.05, 0.25, 0.72),
-  ghee: L('ghee', '#f7c545', 0.05, 0.25, 0.8),
+  oil: { ...L('oil', '#d99c2b', 0.05, 0.25, 0.42), fat: true },
+  ghee: { ...L('ghee', '#e8b340', 0.05, 0.25, 0.5), fat: true },
   water: L('water', '#cfe3e2', 0.26, 0.05, 0.5),
   coconutmilk: L('coconut milk', '#fff3dc', 0.26, 0.26),
   batter: L('hopper batter', '#f3ead6', 0.2, 0.8),
@@ -76,7 +81,7 @@ export const ITEMS = {
   soysauce: L('soy sauce', '#2a130a', 0.04, 0.4),
 };
 
-export const ACTIONS = { heat: 'Light the fire', add: 'Add an ingredient', stir: 'Stir', cook: 'Cook', serve: 'Ready to serve' };
+export const ACTIONS = { heat: 'Light the fire', add: 'Add an ingredient', stir: 'Stir', cook: 'Cook', empty: 'Take everything out', serve: 'Ready to serve' };
 
 // value: [singular, plural]
 export const UNITS = {
@@ -116,6 +121,7 @@ export function phrase(step) {
     const m = Number(step.minutes) || 0;
     return { before: step.lid ? 'Cover and cook' : 'Cook', amount: m ? `${m} ${m > 1 ? 'minutes' : 'minute'}` : '', after: '' };
   }
+  if (step.action === 'empty') return { before: 'Lift', amount: '', after: 'everything out' };
   if (step.action === 'stir') return { before: 'Stir', amount: '', after: 'everything together' };
   if (step.action === 'heat') return { before: 'Put the pot', amount: '', after: 'on the heat' };
   return { before: 'Ready', amount: '', after: 'to serve' };
@@ -125,7 +131,7 @@ export const phraseText = (s) => { const p = phrase(s); return [p.before, p.amou
 // "500 g chicken, 2 spoons chilli powder…" with repeated ingredients added up.
 export function shopping(recipe) {
   const m = new Map();
-  for (const s of recipe.steps) if (s.action === 'add') {
+  for (const s of recipe.steps) if (s.action === 'add' && !ITEMS[s.item]?.made) {
     const k = (s.label || s.item) + '|' + (s.unit || '');
     if (m.has(k)) m.get(k).qty += Number(s.qty) || 0; else m.set(k, { ...s, qty: Number(s.qty) || 0 });
   }
@@ -152,7 +158,7 @@ export function prepare(recipe) {
 // How many models to draw for a solid ingredient.
 export function drawCount(step) {
   const d = ITEMS[step.item], q = Number(step.qty) || 0;
-  if (d.count > 40 || !q || !COUNTED.includes(step.unit || '')) return d.count;
+  if (d.cut || d.count > 40 || !q || !COUNTED.includes(step.unit || '')) return d.count;
   if (['onion', 'tomato', 'potato', 'carrot', 'brinjal'].includes(step.item) && step.unit !== 'piece') return Math.min(14, Math.max(4, Math.round(q * 4)));
   return Math.min(14, Math.max(1, Math.ceil(q)));
 }

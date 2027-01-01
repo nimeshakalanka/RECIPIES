@@ -1,8 +1,8 @@
-import seed from '../seed-complete.js';
+import seed, { ADDED } from '../seed-complete.js';
 
 const KITCHEN = 'Priya Dream Kitchen';
 const CATALOG_VERSION = 'srilankan-17';
-const ACTIONS = ['heat', 'add', 'stir', 'cook', 'serve'];
+const ACTIONS = ['heat', 'add', 'stir', 'cook', 'empty', 'serve'];
 const COOKIE_MAX_AGE_MS = 30 * 864e5;
 const MAX_LOGIN_FAILS = 20;
 const LOGIN_WINDOW_MS = 6e5;
@@ -152,6 +152,28 @@ async function ensureSeeded(db) {
     stmts.push(db.prepare("UPDATE guests SET recipes_json = '[]'"));
   }
   await db.batch(stmts);
+}
+
+// Puts recipes that came after the first launch into the site, once each.
+// A recipe the admin later edits or deletes is left that way.
+async function ensureAdded(db) {
+  const want = JSON.stringify(ADDED);
+  const row = await db.prepare('SELECT value FROM meta WHERE key = ?').bind('added').first();
+  if (row?.value === want) return;
+  const done = new Set(JSON.parse(row?.value || '[]'));
+  const fresh = cleanSeed.filter((r) => ADDED.includes(r.id) && !done.has(r.id));
+  await db.batch([
+    ...fresh.map((r) =>
+      db
+        .prepare(
+          'INSERT OR IGNORE INTO recipes (id, name, blurb, serves, minutes, tone, steps_json, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM recipes))'
+        )
+        .bind(r.id, r.name, r.blurb || '', r.serves || 0, r.minutes || 0, r.tone || 'leaf', JSON.stringify(r.steps || []))
+    ),
+    db
+      .prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+      .bind('added', want),
+  ]);
 }
 
 async function getSessionSecret(env) {
@@ -375,6 +397,7 @@ export default {
 
       if (url.pathname.startsWith('/api/')) {
         await ensureSeeded(env.DB);
+        await ensureAdded(env.DB);
         return await handleApi(req, env, url);
       }
 
